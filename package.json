@@ -1,0 +1,27 @@
+{
+  "name": "sawari-backend",
+  "version": "0.1.0",
+  "description": "Sawari: group vehicle booking platform for Pakistan (API)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "migrate:reset": "node scripts/migrate.js --reset",
+    "seed-admin": "node scripts/seed-admin.js",
+    "test": "node test/text.test.js && node test/logic.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.9.14",
+    "pg": "^8.12.0",
+    "socket.io": "^4.7.5"
+  }
+}
