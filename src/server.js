@@ -19,7 +19,8 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 // Three separate front-end sites (client, owner, admin) may call this API. List them in .env, comma separated.
-const origins = (process.env.CLIENT_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
+const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:3001')
+  .split(',').map(x => x.trim()).filter(Boolean);
 app.use(cors({ origin: origins, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 
@@ -51,7 +52,7 @@ app.use((err, req, res, next) => {            // eslint-disable-line no-unused-v
 });
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: origins } });
+const io = new Server(server, { cors: { origin: origins, credentials: true } });
 sockets.attach(io);
 if (process.env.ENABLE_JOBS !== 'false') jobs.start();
 

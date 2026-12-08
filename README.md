@@ -11,7 +11,7 @@ Node.js + Express + PostgreSQL + Socket.io. Roles: **admin**, **owner** (transpo
 2. `cp .env.example .env` and fill it in (JWT_SECRET must be long and random).
 3. `npm install`
 4. `npm run migrate` (creates tables; `npm run migrate:reset` wipes and recreates, development only), then `npm run seed-admin`.
-5. `npm run dev`. Without SMTP settings the email OTP prints in the terminal.
+5. Configure either SMTP or EmailJS for OTP delivery, then run `npm run dev`. Without either configuration, the email OTP prints in the terminal. For EmailJS, set `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, and `EMAILJS_PUBLIC_KEY`; the template must use `to_email` and `otp_code` parameters by default. These parameter names can be changed with `EMAILJS_EMAIL_PARAM` and `EMAILJS_OTP_PARAM`. EmailJS takes precedence over SMTP when `EMAILJS_SERVICE_ID` is set.
 6. `npm test` runs the logic checks (chat filter, quote suggestion, day maths).
 
 ## The booking flow (no public prices)

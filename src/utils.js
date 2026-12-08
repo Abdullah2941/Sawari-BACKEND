@@ -25,6 +25,31 @@ if (process.env.SMTP_HOST) {
 }
 
 async function sendOtp(email, code) {
+  if (process.env.EMAILJS_SERVICE_ID) {
+    const required = ['EMAILJS_TEMPLATE_ID', 'EMAILJS_PUBLIC_KEY'];
+    const missing = required.filter(name => !process.env[name]);
+    if (missing.length) {
+      throw new Error(`EmailJS configuration is incomplete: ${missing.join(', ')}`);
+    }
+
+    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        service_id: process.env.EMAILJS_SERVICE_ID,
+        template_id: process.env.EMAILJS_TEMPLATE_ID,
+        user_id: process.env.EMAILJS_PUBLIC_KEY,
+        template_params: {
+          [process.env.EMAILJS_EMAIL_PARAM || 'to_email']: email,
+          [process.env.EMAILJS_OTP_PARAM || 'otp_code']: code
+        }
+      })
+    });
+    if (!response.ok) throw new Error(`EmailJS send failed (HTTP ${response.status})`);
+    return;
+  }
+
   if (!transport) { console.log(`[DEV] OTP for ${email}: ${code}`); return; }
   await transport.sendMail({
     from: process.env.MAIL_FROM, to: email,
