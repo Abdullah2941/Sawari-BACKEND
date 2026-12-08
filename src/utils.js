@@ -1,75 +1,23 @@
-const nodemailer = require('nodemailer');
-const db = require('./db');
-const { normPlate, contactBlocked } = require('./text');
-const rt = require('./realtime');
-
-// Every important action is written to audit_logs with the time (admin sees all of it).
-async function audit(req, user, action, details = {}) {
-  try {
-    await db.query(
-      'INSERT INTO audit_logs(user_id, role, action, details, ip) VALUES ($1,$2,$3,$4,$5)',
-      [user ? user.id : null, user ? user.role : null, action, details, req ? req.ip : null]
-    );
-  } catch (e) {
-    console.error('audit failed:', e.message);
-  }
+const crypto=require('crypto');
+const bcrypt=require('bcryptjs');
+const jwt=require('jsonwebtoken');
+const {User,Notification,AuditLog}=require('./models');
+const sign=u=>jwt.sign({id:String(u._id),role:u.role},process.env.JWT_SECRET,{expiresIn:'7d'});
+const safe=u=>({id:String(u._id),full_name:u.full_name,email:u.email,role:u.role,status:u.status,phone:u.phone,address:u.address,language:u.language});
+const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
+async function notify(io,userId,type,title,body='',link=''){
+ const n=await Notification.create({user_id:userId,type,title,body,link});
+ if(io) io.to('user:'+String(userId)).emit('notification',{id:String(n._id),type,title,body,link});
+ return n;
 }
-
-let transport = null;
-if (process.env.SMTP_HOST) {
-  const port = Number(process.env.SMTP_PORT || 587);
-  transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST, port, secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-  });
+async function audit(req,action,details={}){const u=req.user;if(u) await AuditLog.create({user_id:u._id,role:u.role,full_name:u.full_name,email:u.email,action,details,ip:req.ip});}
+function publicBooking(b,v,client,owner,role){
+ const o={...b.toObject(),id:String(b._id),vehicle_id:String(b.vehicle_id),client_id:String(b.client_id),owner_id:String(b.owner_id),
+ vehicle_type:v?.type||'bus',type:v?.type||'bus',plate_number:v?.plate_number||'',client_name:client?.full_name||'',owner_name:owner?.full_name||'',
+ payment:{status:b.payment_status||'pending',method:b.payment_method,amount:b.agreed_amount,reference:b.payment_reference||null}};
+ if(role!=='client'){delete o.start_code;delete o.share_token;delete o.suggested_amount;delete o.suggestion;}
+ if(role==='client'&&!['booked','in_progress'].includes(b.status)){delete o.start_code;delete o.share_token;}
+ if(role==='client'){delete o.suggested_amount;delete o.suggestion;}
+ return o;
 }
-
-async function sendOtp(email, code) {
-  if (process.env.EMAILJS_SERVICE_ID) {
-    const required = ['EMAILJS_TEMPLATE_ID', 'EMAILJS_PUBLIC_KEY'];
-    const missing = required.filter(name => !process.env[name]);
-    if (missing.length) {
-      throw new Error(`EmailJS configuration is incomplete: ${missing.join(', ')}`);
-    }
-
-    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({
-        service_id: process.env.EMAILJS_SERVICE_ID,
-        template_id: process.env.EMAILJS_TEMPLATE_ID,
-        user_id: process.env.EMAILJS_PUBLIC_KEY,
-        template_params: {
-          [process.env.EMAILJS_EMAIL_PARAM || 'to_email']: email,
-          [process.env.EMAILJS_OTP_PARAM || 'otp_code']: code
-        }
-      })
-    });
-    if (!response.ok) throw new Error(`EmailJS send failed (HTTP ${response.status})`);
-    return;
-  }
-
-  if (!transport) { console.log(`[DEV] OTP for ${email}: ${code}`); return; }
-  await transport.sendMail({
-    from: process.env.MAIL_FROM, to: email,
-    subject: 'Your Sawari verification code',
-    text: `Your Sawari code is ${code}. It expires in 5 minutes.`
-  });
-}
-
-const money = n => Math.round(Number(n) * 100) / 100;
-const commissionFor = amount => money(amount * Number(process.env.COMMISSION_PERCENT || 10) / 100);
-
-// Saves an in-app notification and pushes it live to the user if they are online.
-async function notify(userId, { type, title, body = '', link = null }) {
-  try {
-    const { rows } = await db.query(
-      'INSERT INTO notifications(user_id, type, title, body, link) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-      [userId, type, title, body, link]);
-    rt.toUser(userId, 'notification', rows[0]);
-    return rows[0];
-  } catch (e) { console.error('notify failed:', e.message); }
-}
-
-module.exports = { audit, sendOtp, normPlate, contactBlocked, money, commissionFor, notify };
+module.exports={sign,safe,hash,notify,audit,publicBooking,bcrypt};

@@ -1,0 +1,2 @@
+const {User,bcrypt}=require('./models');
+module.exports=async function(){const email=(process.env.ADMIN_EMAIL||'').trim().toLowerCase(),pass=process.env.ADMIN_PASSWORD;if(!email||!pass)return;let u=await User.findOne({email});if(!u){u=await User.create({full_name:process.env.ADMIN_NAME||'Qafila Admin',email,password_hash:await require('bcryptjs').hash(pass,12),role:'admin',status:'active',email_verified:true});console.log('Initial admin account created:',email);} };
