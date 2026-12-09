@@ -1,43 +1,57 @@
-require('dotenv').config();
+/**
+ * Vercel serverless entry point.
+ * All /api/* requests are handled by the Express app.
+ */
 const mongoose = require('mongoose');
-
-if (process.env.MONGODB_URI) {
-  process.env.MONGODB_URI = process.env.MONGODB_URI.trim().replace(/^(['"])(.*)\1$/, '$2');
-}
-if (process.env.JWT_SECRET) {
-  process.env.JWT_SECRET = process.env.JWT_SECRET.trim().replace(/^(['"])(.*)\1$/, '$2');
-}
-
 const app = require('../src/app');
 
-let mongoReady;
-
-async function ensureDatabase() {
-  if (!process.env.MONGODB_URI) {
-    throw new Error('MONGODB_URI is missing');
-  }
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    throw new Error('JWT_SECRET must be at least 32 characters');
-  }
-  if (mongoose.connection.readyState === 1) return;
-
-  if (!mongoReady) {
-    mongoReady = mongoose.connect(process.env.MONGODB_URI).then(async () => {
-      await require('../src/seedAdmin')();
-    }).catch((error) => {
-      mongoReady = undefined;
-      throw error;
-    });
-  }
-  await mongoReady;
+let cached = global.__mongoose;
+if (!cached) {
+  cached = global.__mongoose = { conn: null, promise: null };
 }
 
-module.exports = async function handler(req, res) {
-  try {
-    await ensureDatabase();
-  } catch (error) {
-    console.error('Database initialization failed:', error.message);
-    return res.status(500).json({ error: 'Database initialization failed' });
+async function connectDB() {
+  if (cached.conn) return cached.conn;
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is missing. Set it in Vercel Environment Variables.');
   }
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(process.env.MONGODB_URI, { bufferCommands: false })
+      .then((m) => {
+        console.log('MongoDB connected:', m.connection.name);
+        return m;
+      });
+  }
+  cached.conn = await cached.promise;
+  return cached.conn;
+}
+
+// Seed admin once per cold start (idempotent)
+let seeded = false;
+async function ensureAdmin() {
+  if (seeded) return;
+  try {
+    await require('../src/seedAdmin')();
+    seeded = true;
+  } catch (e) {
+    console.error('seedAdmin error:', e.message);
+  }
+}
+
+module.exports = async (req, res) => {
+  try {
+    await connectDB();
+    await ensureAdmin();
+  } catch (e) {
+    console.error('Startup error:', e.message);
+    return res.status(500).json({ error: e.message || 'Database connection failed' });
+  }
+
+  // Socket.IO is not available on Vercel serverless — routes that use io still work, notifications just won't push live
+  if (!app.get('io')) {
+    app.set('io', null);
+  }
+
   return app(req, res);
 };

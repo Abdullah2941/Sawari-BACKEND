@@ -1,15 +1,16 @@
 {
-  "name": "qafila-backend",
+  "name": "sawari-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Shared API for Qafila admin, owner and client frontends",
+  "description": "Shared API for Sawari admin, owner and client frontends",
   "main": "src/server.js",
-  "engines": {
-    "node": "20.x"
-  },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "vercel-build": "echo 'No build step required'"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
