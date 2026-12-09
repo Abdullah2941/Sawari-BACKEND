@@ -1,5 +1,13 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
+
+if (process.env.MONGODB_URI) {
+  process.env.MONGODB_URI = process.env.MONGODB_URI.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+if (process.env.JWT_SECRET) {
+  process.env.JWT_SECRET = process.env.JWT_SECRET.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+
 const app = require('../src/app');
 
 let mongoReady;

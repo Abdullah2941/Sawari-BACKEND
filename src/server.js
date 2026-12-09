@@ -1,6 +1,14 @@
 require('dotenv').config();
 const http = require('http');
 const mongoose = require('mongoose');
+
+if (process.env.MONGODB_URI) {
+  process.env.MONGODB_URI = process.env.MONGODB_URI.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+if (process.env.JWT_SECRET) {
+  process.env.JWT_SECRET = process.env.JWT_SECRET.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+
 const { Server } = require('socket.io');
 const app = require('./app');
 const { attachSocket } = require('./socket');
