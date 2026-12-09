@@ -4,6 +4,9 @@
   "private": true,
   "description": "Shared API for Qafila admin, owner and client frontends",
   "main": "src/server.js",
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"

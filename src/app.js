@@ -3,7 +3,7 @@ const {User,Vehicle,Booking,Offer,Message,Notification,Complaint,Driver,Payment,
 const {auth,roles}=require('./middleware');const {sign,safe,hash,notify,audit,publicBooking,bcrypt}=require('./utils');const {sendCode}=require('./mail');
 const app=express();app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));app.use(cors({origin:(origin,cb)=>{const allowed=(process.env.CLIENT_ORIGIN||'').split(',').map(x=>x.trim());if(!origin||allowed.includes('*')||allowed.includes(origin))return cb(null,true);return cb(new Error('Origin not allowed by CLIENT_ORIGIN'));},credentials:true}));app.use(express.json({limit:'3mb'}));app.use(express.urlencoded({extended:true}));
 app.use('/api/auth',rateLimit({windowMs:15*60*1000,max:40,standardHeaders:true,legacyHeaders:false}));
-const uploadDir=path.join(process.cwd(),'uploads');fs.mkdirSync(uploadDir,{recursive:true});
+const uploadDir=process.env.VERCEL?path.join('/tmp','uploads'):path.join(process.cwd(),'uploads');fs.mkdirSync(uploadDir,{recursive:true});
 const storage=multer.diskStorage({destination:uploadDir,filename:(req,file,cb)=>cb(null,Date.now()+'-'+crypto.randomBytes(5).toString('hex')+path.extname(file.originalname).toLowerCase())});
 const upload=multer({storage,limits:{fileSize:8*1024*1024},fileFilter:(req,f,cb)=>cb(null,/^(image\/jpeg|image\/png|image\/webp|application\/pdf)$/.test(f.mimetype))});
 const router=express.Router();app.use('/api',router);
