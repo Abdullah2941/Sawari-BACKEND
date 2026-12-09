@@ -5,6 +5,11 @@
 const mongoose = require('mongoose');
 const app = require('../src/app');
 
+for (const key of ['MONGODB_URI', 'JWT_SECRET']) {
+  const value = process.env[key];
+  if (value) process.env[key] = value.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+
 let cached = global.__mongoose;
 if (!cached) {
   cached = global.__mongoose = { conn: null, promise: null };

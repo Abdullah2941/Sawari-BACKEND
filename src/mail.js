@@ -37,7 +37,7 @@ async function sendCode(to, code, purpose = 'verification') {
       secure: String(process.env.SMTP_SECURE || 'false') === 'true',
       auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS
+        pass: String(process.env.SMTP_PASS || '').replace(/\s/g, '')
       },
       // Helps with some Gmail / network environments
       tls: { rejectUnauthorized: false }
