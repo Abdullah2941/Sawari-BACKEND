@@ -53,10 +53,5 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: e.message || 'Database connection failed' });
   }
 
-  // Socket.IO is not available on Vercel serverless — routes that use io still work, notifications just won't push live
-  if (!app.get('io')) {
-    app.set('io', null);
-  }
-
   return app(req, res);
 };

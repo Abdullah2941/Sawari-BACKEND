@@ -5,7 +5,7 @@ This backend is intended to be shared by:
 - `qafila-owner-web` (localhost:3001)
 - `qafila-admin-web` (localhost:3002)
 
-All three frontends point to the same API at `http://localhost:4000`. The backend uses **Node.js + Express + MongoDB Atlas + Socket.IO + JWT + Nodemailer**. Email OTPs are sent through your SMTP mailbox.
+All three frontends point to the same API at `http://localhost:4000`. The backend uses **Node.js + Express + MongoDB Atlas + JWT + Nodemailer**. Email OTPs are sent through your SMTP mailbox.
 
 ## 1) Requirements
 1. Install Node.js LTS (18 or newer; 20 LTS recommended).
@@ -112,10 +112,7 @@ The supplied `config.js` files already point at `http://localhost:4000`; no API 
 
 The password a person chooses during signup is their account login password. It is **not** the email SMTP password. Only the backend `.env` contains the SMTP app password.
 
-## 7) Socket.IO
-The frontends already load the Socket.IO browser client and use `notification`, `message`, `booking-update`, `location`, `join-booking`, `join-trip` events. This backend implements authenticated sockets and booking/trip rooms. Keep the Socket.IO server on the same backend port (4000); do not create a separate backend for each portal.
-
-## 8) Deployment notes
+## 7) Deployment notes
 - Deploy this backend as one Node service (Render, Railway, VPS, etc.) and use MongoDB Atlas.
 - Set all `.env` variables in the hosting provider's environment-variable settings; do not upload `.env`.
 - Use HTTPS for the backend and update `API_URL` in all three frontend `config.js` files to the same backend URL.
@@ -123,7 +120,7 @@ The frontends already load the Socket.IO browser client and use `notification`, 
 - Keep the database IP allowlist restricted. Use a strong JWT secret and admin password.
 - For production email delivery, use a properly authenticated SMTP provider and verify sender/domain as required.
 
-## 9) Important limitations / things you still need to complete
+## 8) Important limitations / things you still need to complete
 This is a functional integration foundation for the supplied frontends, not a finished audited production marketplace. Before taking real bookings/payments:
 - Connect a real Sindh Excise verification provider/process; current vehicle approval is an admin decision, not an automatic Excise API lookup.
 - Connect an actual payment gateway and payout reconciliation. Current payment records track references/statuses; no money is charged or transferred automatically.
@@ -132,5 +129,6 @@ This is a functional integration foundation for the supplied frontends, not a fi
 - Add production monitoring, backups, automated tests, audit/security review, privacy policy and terms.
 - Validate business rules for cancellation/refunds, date overlap, commission settlement, driver payroll and dispute handling with your actual operating policy.
 - The live location feature requires the user to grant browser location permission and use HTTPS (localhost is allowed for development).
+- Realtime push updates are unavailable; clients must use API polling for updates.
 
 Never paste your SMTP password, Atlas password, JWT secret, or users' OTPs into chat or frontend files.

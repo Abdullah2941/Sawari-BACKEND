@@ -1,9 +1,7 @@
 require('dotenv').config();
 const http = require('http');
 const mongoose = require('mongoose');
-const { Server } = require('socket.io');
 const app = require('./app');
-const { attachSocket } = require('./socket');
 
 const PORT = Number(process.env.PORT || 4000);
 
@@ -17,19 +15,8 @@ async function start() {
   await require('./seedAdmin')();
 
   const server = http.createServer(app);
-  const origins = (process.env.CLIENT_ORIGIN || '')
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-  const io = new Server(server, {
-    cors: { origin: origins.length ? origins : true, methods: ['GET', 'POST'], credentials: true }
-  });
-  attachSocket(io);
-  app.set('io', io);
-
   server.listen(PORT, () => {
-    console.log(`Sawari API + Socket.IO listening on http://localhost:${PORT}`);
+    console.log(`Sawari API listening on http://localhost:${PORT}`);
   });
 }
 

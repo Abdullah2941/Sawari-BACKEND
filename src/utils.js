@@ -5,9 +5,8 @@ const {User,Notification,AuditLog}=require('./models');
 const sign=u=>jwt.sign({id:String(u._id),role:u.role},process.env.JWT_SECRET,{expiresIn:'7d'});
 const safe=u=>({id:String(u._id),full_name:u.full_name,email:u.email,role:u.role,status:u.status,phone:u.phone,address:u.address,language:u.language});
 const hash=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
-async function notify(io,userId,type,title,body='',link=''){
+async function notify(userId,type,title,body='',link=''){
  const n=await Notification.create({user_id:userId,type,title,body,link});
- if(io) io.to('user:'+String(userId)).emit('notification',{id:String(n._id),type,title,body,link});
  return n;
 }
 async function audit(req,action,details={}){const u=req.user;if(u) await AuditLog.create({user_id:u._id,role:u.role,full_name:u.full_name,email:u.email,action,details,ip:req.ip});}
