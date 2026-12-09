@@ -16,6 +16,9 @@ async function start() {
   const io = new Server(server, { cors: { origin: (process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()), methods: ['GET','POST'], credentials: true } });
   attachSocket(io);
   app.set('io', io);
-  server.listen(PORT, () => console.log(`Qafila API + Socket.IO listening on http://localhost:${PORT}`));
+  server.listen(PORT, '0.0.0.0', () => console.log(`Qafila API + Socket.IO listening on port ${PORT}`));
 }
-start().catch(e => { console.error('Startup failed:', e.message); process.exit(1); });
+
+if (require.main === module) {
+  start().catch(e => { console.error('Startup failed:', e.message); process.exit(1); });
+}
